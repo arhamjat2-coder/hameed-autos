@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hameed Autos - Tando Ghulam Ali</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <!-- Navbar -->
+  <nav class="bg-red-700 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wide">HAMEED AUTOS</h1>
+        <p class="text-xs text-red-100">Tando Ghulam Ali • Quality Spare Parts & Autos</p>
+      </div>
+      <a href="/admin.html" class="bg-white text-red-700 px-4 py-1.5 rounded font-semibold text-sm hover:bg-gray-100 transition">Admin Panel</a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="bg-gray-900 text-white py-12 px-4 text-center">
+    <h2 class="text-3xl md:text-4xl font-bold mb-2">Welcome to Hameed Autos</h2>
+    <p class="text-gray-300 max-w-xl mx-auto">Tando Ghulam Ali ka bharosamand auto parts aur accessories store. Apni zaroorat ka part dekhein aur seedha order karein.</p>
+  </header>
+
+  <!-- Products Grid -->
+  <main class="max-w-6xl mx-auto px-4 py-10">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold text-gray-800">Available Products</h3>
+      <input type="text" id="searchInput" onkeyup="filterProducts()" placeholder="Search products..." class="border rounded px-3 py-1.5 w-48 md:w-64 focus:outline-none focus:ring-2 focus:ring-red-500">
+    </div>
+    
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <!-- Products yahan load honge -->
+    </div>
+    <p id="noProducts" class="text-center text-gray-500 hidden py-10">Abhi koi product mojood nahi hai.</p>
+  </main>
+
+  <!-- Order Modal -->
+  <div id="orderModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
+    <div class="bg-white rounded-lg max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-xl font-bold mb-1">Order Place Karein</h3>
+      <p id="modalProductName" class="text-red-700 font-semibold mb-4"></p>
+      
+      <form id="orderForm" class="space-y-3">
+        <input type="hidden" id="orderProductId">
+        <div>
+          <label class="block text-sm font-medium">Aapka Naam</label>
+          <input type="text" id="custName" required class="w-full border rounded px-3 py-2 mt-1">
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Phone / WhatsApp Number</label>
+          <input type="text" id="custPhone" required class="w-full border rounded px-3 py-2 mt-1">
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Quantity</label>
+          <input type="number" id="custQty" value="1" min="1" required class="w-full border rounded px-3 py-2 mt-1">
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Delivery Address</label>
+          <textarea id="custAddress" rows="2" required class="w-full border rounded px-3 py-2 mt-1"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-red-700 text-white rounded hover:bg-red-800">Confirm Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="bg-gray-800 text-gray-300 text-center py-6 mt-12">
+    <p>&copy; 2026 Hameed Autos Tando Ghulam Ali. All rights reserved.</p>
+  </footer>
+
+  <script>
+    let allProducts = [];
+
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      allProducts = await res.json();
+      renderProducts(allProducts);
+    }
+
+    function renderProducts(list) {
+      const grid = document.getElementById('productGrid');
+      const noProd = document.getElementById('noProducts');
+      grid.innerHTML = '';
+
+      if (list.length === 0) {
+        noProd.classList.remove('hidden');
+        return;
+      }
+      noProd.classList.add('hidden');
+
+      list.forEach(p => {
+        grid.innerHTML += `
+          <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden flex flex-col">
+            <img src="${p.image}" alt="${p.name}" class="h-48 w-full object-cover">
+            <div class="p-4 flex flex-col flex-grow">
+              <span class="text-xs font-semibold text-red-600 uppercase">${p.category || 'Auto Part'}</span>
+              <h4 class="font-bold text-lg mt-1">${p.name}</h4>
+              <p class="text-gray-600 text-sm mt-1 flex-grow">${p.description}</p>
+              <div class="mt-4 flex justify-between items-center">
+                <span class="text-lg font-bold text-gray-900">Rs. ${p.price}</span>
+                <button onclick="openOrder('${p.id}', '${p.name.replace(/'/g, "\\'")}', '${p.price}')" class="bg-red-700 text-white px-3 py-1.5 rounded text-sm hover:bg-red-800">Order Now</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function filterProducts() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      renderProducts(allProducts.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
+    }
+
+    function openOrder(id, name, price) {
+      document.getElementById('orderProductId').value = id;
+      document.getElementById('modalProductName').innerText = `${name} — Rs. ${price}`;
+      document.getElementById('orderModal').classList.remove('hidden');
+      document.getElementById('orderModal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('orderModal').classList.add('hidden');
+      document.getElementById('orderModal').classList.remove('flex');
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        productName: document.getElementById('modalProductName').innerText,
+        customerName: document.getElementById('custName').value,
+        phone: document.getElementById('custPhone').value,
+        qty: document.getElementById('custQty').value,
+        address: document.getElementById('custAddress').value
+      };
+
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        alert('Shukriya! Aapka order kamyabi se darj ho gaya hai. Hameed Autos jald aapse rabta karega.');
+        document.getElementById('orderForm').reset();
+        closeModal();
+      }
+    });
+
+    loadProducts();
+  </script>
+</body>
+</html>

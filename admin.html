@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Hameed Autos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <nav class="bg-gray-900 text-white px-6 py-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold">Hameed Autos — Admin Panel</h1>
+    <a href="/" class="bg-red-700 px-4 py-1.5 rounded text-sm hover:bg-red-800">View Public Website</a>
+  </nav>
+
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    
+    <!-- Login Box -->
+    <div id="loginBox" class="max-w-sm mx-auto bg-white p-6 rounded-lg shadow">
+      <h2 class="text-xl font-bold mb-4 text-center">Admin Login</h2>
+      <input type="password" id="adminPass" placeholder="Enter Admin Password" class="w-full border rounded px-3 py-2 mb-3">
+      <button onclick="login()" class="w-full bg-red-700 text-white py-2 rounded font-semibold hover:bg-red-800">Login</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden space-y-8">
+      
+      <!-- Add Product Form -->
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Naya Product Add Karein (Publicly Live)</h2>
+        <form id="addProductForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input type="text" id="pName" placeholder="Product Name (e.g., CD-70 Engine Oil)" required class="border rounded px-3 py-2">
+          <input type="number" id="pPrice" placeholder="Price in PKR (e.g., 1200)" required class="border rounded px-3 py-2">
+          <input type="text" id="pCategory" placeholder="Category (e.g., Oils, Tyres, Parts)" class="border rounded px-3 py-2">
+          <input type="file" id="pImage" accept="image/*" required class="border rounded px-3 py-1.5">
+          <textarea id="pDesc" placeholder="Product Description..." rows="2" required class="border rounded px-3 py-2 md:col-span-2"></textarea>
+          <button type="submit" class="bg-green-600 text-white py-2 px-4 rounded font-semibold hover:bg-green-700 md:col-span-2">Upload & Publish Product</button>
+        </form>
+      </div>
+
+      <!-- Live Products List -->
+      <div class="bg-white p-6 rounded-lg shadow">
+        <h2 class="text-xl font-bold mb-4">Aapke Uploaded Products</h2>
+        <div id="adminProducts" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Customer Orders -->
+      <div class="bg-white p-6 rounded-lg shadow overflow-x-auto">
+        <h2 class="text-xl font-bold mb-4">Customer Orders</h2>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-200 text-sm">
+              <th class="p-2 border">Date</th>
+              <th class="p-2 border">Customer</th>
+              <th class="p-2 border">Phone</th>
+              <th class="p-2 border">Product</th>
+              <th class="p-2 border">Qty</th>
+              <th class="p-2 border">Address</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTable"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let savedPassword = '';
+
+    async function login() {
+      const pass = document.getElementById('adminPass').value;
+      const res = await fetch('/api/orders', { headers: { 'x-admin-password': pass } });
+      if (res.ok) {
+        savedPassword = pass;
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        loadAdminData();
+      } else {
+        alert('Ghalat Password!');
+      }
+    }
+
+    async function loadAdminData() {
+      const pRes = await fetch('/api/products');
+      const products = await pRes.json();
+      const pDiv = document.getElementById('adminProducts');
+      pDiv.innerHTML = products.map(p => `
+        <div class="border rounded p-3 flex gap-3 items-center">
+          <img src="${p.image}" class="w-16 h-16 object-cover rounded">
+          <div class="flex-grow">
+            <h4 class="font-bold text-sm">${p.name}</h4>
+            <p class="text-xs text-gray-600">Rs. ${p.price}</p>
+          </div>
+          <button onclick="deleteProduct('${p.id}')" class="text-red-600 text-xs font-bold hover:underline">Delete</button>
+        </div>
+      `).join('');
+
+      const oRes = await fetch('/api/orders', { headers: { 'x-admin-password': savedPassword } });
+      const orders = await oRes.json();
+      document.getElementById('ordersTable').innerHTML = orders.map(o => `
+        <tr class="text-sm border-b">
+          <td class="p-2 border">${o.date}</td>
+          <td class="p-2 border font-semibold">${o.customerName}</td>
+          <td class="p-2 border">${o.phone}</td>
+          <td class="p-2 border">${o.productName}</td>
+          <td class="p-2 border">${o.qty}</td>
+          <td class="p-2 border">${o.address}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('name', document.getElementById('pName').value);
+      formData.append('price', document.getElementById('pPrice').value);
+      formData.append('category', document.getElementById('pCategory').value);
+      formData.append('description', document.getElementById('pDesc').value);
+      formData.append('image', document.getElementById('pImage').files[0]);
+
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'x-admin-password': savedPassword },
+        body: formData
+      });
+
+      if (res.ok) {
+        alert('Product successfully published!');
+        document.getElementById('addProductForm').reset();
+        loadAdminData();
+      } else {
+        alert('Error uploading product.');
+      }
+    });
+
+    async function deleteProduct(id) {
+      if (!confirm('Kya aap waqai ye product delete karna chahte hain?')) return;
+      await fetch(`/api/products/${id}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-password': savedPassword }
+      });
+      loadAdminData();
+    }
+  </script>
+</body>
+</html>

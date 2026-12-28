@@ -5,5 +5,8 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - ADMIN_PASSWORD=admin
+      - ADMIN_PASSWORD=admin123
+    volumes:
+      - ./data:/app/data
+      - ./public/uploads:/app/public/uploads
     restart: unless-stopped

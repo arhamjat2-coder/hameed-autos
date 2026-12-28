@@ -1,6 +1,4 @@
 node_modules/
 .env
 data/*.json
-public/uploads/*
 !data/.gitkeep
-!public/uploads/.gitkeep

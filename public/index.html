@@ -1,142 +1,770 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hameed Autos - Tando Ghulam Ali</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hameed Autos — Tando Ghulam Ali Spare Parts</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .smooth-panel {
+      transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .panel-hidden {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+    .panel-open {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .brand-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .brand-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #billModal, #billModal * { visibility: visible; }
+      #billModal { position: static; background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
 </head>
-<body class="bg-gray-100 text-gray-800">
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Utility Bar -->
+  <div class="bg-slate-950 text-slate-300 text-xs py-1.5 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <span>Tando Ghulam Ali • Genuine CD-70 &amp; Auto Spare Parts</span>
+      <span>Cash on Delivery • Local &amp; Parcel Dispatch</span>
+    </div>
+  </div>
 
   <!-- Navbar -->
-  <nav class="bg-red-700 text-white shadow-md sticky top-0 z-50">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-      <div>
-        <h1 class="text-2xl font-bold tracking-wide">HAMEED AUTOS</h1>
-        <p class="text-xs text-red-100">Tando Ghulam Ali • Quality Spare Parts & Autos</p>
-      </div>
-      <a href="/admin.html" class="bg-white text-red-700 px-4 py-1.5 rounded font-semibold text-sm hover:bg-gray-100 transition">Admin Panel</a>
-    </div>
-  </nav>
+  <header class="bg-red-700 text-white sticky top-0 z-40 shadow">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap md:flex-nowrap items-center gap-3">
+      <button type="button" onclick="resetAllFilters()" class="shrink-0 text-left leading-tight">
+        <div class="text-xl md:text-2xl font-extrabold tracking-wide">HAMEED AUTOS</div>
+        <div class="text-[11px] text-red-100">Tando Ghulam Ali</div>
+      </button>
 
-  <!-- Hero Section -->
-  <header class="bg-gray-900 text-white py-12 px-4 text-center">
-    <h2 class="text-3xl md:text-4xl font-bold mb-2">Welcome to Hameed Autos</h2>
-    <p class="text-gray-300 max-w-xl mx-auto">Tando Ghulam Ali ka bharosamand auto parts aur accessories store. Apni zaroorat ka part dekhein aur seedha order karein.</p>
+      <!-- Search Bar -->
+      <div class="flex-1 flex bg-white rounded overflow-hidden text-slate-900 shadow-inner">
+        <select id="navCategory" onchange="openCategoryView(this.value)" class="bg-slate-100 text-xs font-semibold px-2.5 border-r border-slate-300 focus:outline-none">
+          <option value="ALL">All Parts</option>
+          <option value="Featured">Featured</option>
+          <option value="CD-70 Engine">CD-70 Engine</option>
+          <option value="Body &amp; Lights">Body &amp; Lights</option>
+          <option value="Brakes &amp; Cables">Brakes &amp; Cables</option>
+          <option value="Oils &amp; Filters">Oils &amp; Filters</option>
+          <option value="Electrical">Electrical</option>
+          <option value="Tyres &amp; Wheels">Tyres &amp; Wheels</option>
+        </select>
+        <input id="searchInput" oninput="applyFilters()" type="text" placeholder="Search CD-70 piston, Future, Servo, Hi Speed, Mehran Oils..." class="w-full px-3 py-2 text-sm focus:outline-none" />
+        <button type="button" onclick="applyFilters()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-4 text-sm">Search</button>
+      </div>
+
+      <!-- Sign In / User -->
+      <button id="authNavBtn" type="button" onclick="openAuthModal()" class="shrink-0 bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-2 rounded text-xs md:text-sm font-extrabold">
+        Sign In
+      </button>
+
+      <!-- Cart Counter -->
+      <button type="button" onclick="openCart()" class="shrink-0 bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded text-sm font-semibold flex items-center gap-2">
+        <span>Cart</span>
+        <span id="cartCount" class="bg-amber-400 text-slate-950 rounded-full px-2 py-0.5 text-xs font-extrabold">0</span>
+      </button>
+    </div>
+
+    <!-- Category Strip -->
+    <nav class="bg-red-800 text-red-50 text-xs px-4 py-2 overflow-x-auto whitespace-nowrap">
+      <div id="categoryStrip" class="max-w-7xl mx-auto flex items-center gap-2">
+        <button type="button" data-cat="ALL" onclick="openCategoryView('ALL')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 font-semibold transition">All Parts</button>
+        <button type="button" data-cat="Featured" onclick="openCategoryView('Featured')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">Featured</button>
+        <button type="button" data-cat="CD-70 Engine" onclick="openCategoryView('CD-70 Engine')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">CD-70 Engine</button>
+        <button type="button" data-cat="Body &amp; Lights" onclick="openCategoryView('Body &amp; Lights')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">Body &amp; Lights</button>
+        <button type="button" data-cat="Brakes &amp; Cables" onclick="openCategoryView('Brakes &amp; Cables')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">Brakes &amp; Cables</button>
+        <button type="button" data-cat="Oils &amp; Filters" onclick="openCategoryView('Oils &amp; Filters')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">Oils &amp; Filters</button>
+        <button type="button" data-cat="Electrical" onclick="openCategoryView('Electrical')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">Electrical</button>
+        <button type="button" data-cat="Tyres &amp; Wheels" onclick="openCategoryView('Tyres &amp; Wheels')" class="cat-btn px-3 py-1 rounded hover:bg-red-700 transition">Tyres &amp; Wheels</button>
+      </div>
+    </nav>
   </header>
 
-  <!-- Products Grid -->
-  <main class="max-w-6xl mx-auto px-4 py-10">
-    <div class="flex justify-between items-center mb-6">
-      <h3 class="text-2xl font-bold text-gray-800">Available Products</h3>
-      <input type="text" id="searchInput" onkeyup="filterProducts()" placeholder="Search products..." class="border rounded px-3 py-1.5 w-48 md:w-64 focus:outline-none focus:ring-2 focus:ring-red-500">
+  <!-- Hero Banner -->
+  <section class="bg-gradient-to-r from-slate-900 via-slate-800 to-red-900 text-white">
+    <div class="max-w-7xl mx-auto px-4 py-7 grid md:grid-cols-3 gap-6 items-center">
+      <div class="md:col-span-2 space-y-2">
+        <span class="inline-block bg-amber-400 text-slate-950 text-xs font-bold px-2.5 py-0.5 rounded">CD-70 SPECIALISTS</span>
+        <h2 class="text-2xl md:text-4xl font-extrabold">Genuine Spare Parts &amp; Bike Accessories</h2>
+        <p class="text-slate-200 text-sm md:text-base max-w-2xl">
+          Har category smooth khulti hai, multiple items ka bill banta hai, aur order ke baad download/print receipt milti hai.
+        </p>
+      </div>
+      <div class="bg-white/10 border border-white/15 rounded-lg p-4 text-sm space-y-1.5">
+        <div class="font-bold text-amber-300">Delivery Coverage</div>
+        <p class="text-slate-200">Tando Ghulam Ali, nearby towns &amp; parcel dispatch.</p>
+        <p class="text-xs text-slate-300">Cash on Delivery • Digital Bill Download</p>
+      </div>
     </div>
-    
-    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-      <!-- Products yahan load honge -->
+  </section>
+
+  <!-- Single-Line Brands & Lubricants Wall (Read-Only for Visitors) -->
+  <section class="max-w-7xl mx-auto w-full px-4 -mt-4 relative z-20">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-md p-4 md:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-red-700">Brands &amp; Lubricants Wall</span>
+          <h3 class="text-base md:text-lg font-extrabold text-slate-900">Motorcycles &amp; Engine Oils We Deal In</h3>
+        </div>
+        <button id="clearBrandBtn" type="button" onclick="clearBrandFilter()" class="hidden text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-lg transition">
+          Reset Brand Filter
+        </button>
+      </div>
+
+      <div id="brandsGrid" class="brand-scroll flex flex-nowrap items-stretch gap-2.5 overflow-x-auto pb-2"></div>
     </div>
-    <p id="noProducts" class="text-center text-gray-500 hidden py-10">Abhi koi product mojood nahi hai.</p>
+  </section>
+
+  <!-- Main Storefront -->
+  <main class="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
+    <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 mb-5 flex flex-wrap justify-between items-center gap-3 shadow-sm">
+      <div class="flex items-center gap-3">
+        <button id="backAllBtn" type="button" onclick="resetAllFilters()" class="hidden text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded transition">
+          ← All Parts
+        </button>
+        <div>
+          <h3 id="resultsHeading" class="text-xl font-bold">All Spare Parts</h3>
+          <p id="resultsMeta" class="text-xs text-slate-500">Loading catalog...</p>
+        </div>
+      </div>
+      <select id="sortSelect" onchange="applyFilters()" class="bg-slate-50 border border-slate-300 rounded px-3 py-1.5 text-sm">
+        <option value="featured">Sort: Featured</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+      </select>
+    </div>
+
+    <div id="catalogStage" class="smooth-panel panel-open">
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+
+      <div id="noProducts" class="hidden text-center py-14 px-4 bg-white rounded-xl border border-dashed border-slate-300 space-y-3">
+        <div class="text-lg font-bold text-slate-800" id="emptyTitle">Is category mein abhi koi item nahi hai</div>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">
+          Doosri category ya brand check karein ya All Parts par wapas jayein.
+        </p>
+        <button type="button" onclick="resetAllFilters()" class="bg-red-700 hover:bg-red-800 text-white text-sm font-bold px-4 py-2 rounded">
+          Show All Parts
+        </button>
+      </div>
+    </div>
   </main>
 
-  <!-- Order Modal -->
-  <div id="orderModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
-    <div class="bg-white rounded-lg max-w-md w-full p-6 shadow-xl">
-      <h3 class="text-xl font-bold mb-1">Order Place Karein</h3>
-      <p id="modalProductName" class="text-red-700 font-semibold mb-4"></p>
-      
-      <form id="orderForm" class="space-y-3">
-        <input type="hidden" id="orderProductId">
-        <div>
-          <label class="block text-sm font-medium">Aapka Naam</label>
-          <input type="text" id="custName" required class="w-full border rounded px-3 py-2 mt-1">
+  <!-- User Auth Modal (Password + Gmail) -->
+  <div id="authModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="authTitle" class="text-lg font-extrabold text-slate-900">Account Sign In</h3>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-900 font-bold">✕</button>
+      </div>
+
+      <div class="flex gap-2 text-xs font-bold">
+        <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded bg-red-700 text-white">Login</button>
+        <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded bg-slate-100 text-slate-700">Create Account</button>
+      </div>
+
+      <form id="authForm" class="space-y-3">
+        <input id="authName" type="text" placeholder="Full Name" class="hidden w-full border rounded px-3 py-2 text-sm" />
+        <input id="authEmail" type="email" required placeholder="Gmail / Email Address" class="w-full border rounded px-3 py-2 text-sm" />
+        <input id="authPassword" type="password" required minlength="6" placeholder="Password" class="w-full border rounded px-3 py-2 text-sm" />
+        <p id="authError" class="hidden text-xs text-rose-600 font-semibold"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded text-sm">
+          Sign In with Email
+        </button>
+      </form>
+
+      <div class="border-t pt-3 space-y-2 text-center">
+        <div class="text-xs text-slate-500">Continue with Gmail</div>
+        <div id="googleBtnWrap" class="flex justify-center"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-2xl w-full overflow-hidden shadow-2xl grid md:grid-cols-2">
+      <img id="detailImg" src="" alt="" class="w-full h-64 md:h-full object-cover bg-slate-200" />
+      <div class="p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <span id="detailCat" class="text-xs font-bold uppercase text-red-700"></span>
+            <button type="button" onclick="closeDetail()" class="text-slate-400 hover:text-slate-800 text-lg font-bold">✕</button>
+          </div>
+          <h4 id="detailName" class="text-xl font-extrabold"></h4>
+          <div id="detailPrice" class="text-2xl font-black text-slate-900"></div>
+          <p id="detailDesc" class="text-sm text-slate-600 leading-relaxed"></p>
         </div>
-        <div>
-          <label class="block text-sm font-medium">Phone / WhatsApp Number</label>
-          <input type="text" id="custPhone" required class="w-full border rounded px-3 py-2 mt-1">
+        <div class="flex gap-2">
+          <button id="detailAddBtn" type="button" class="flex-1 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold py-2.5 rounded">Add to Cart</button>
+          <button id="detailBuyBtn" type="button" class="flex-1 bg-red-700 hover:bg-red-800 text-white font-bold py-2.5 rounded">Checkout</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart & Multi-Item Bill Checkout Modal -->
+  <div id="cartModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+      <div class="flex justify-between items-center border-b pb-3">
         <div>
-          <label class="block text-sm font-medium">Quantity</label>
-          <input type="number" id="custQty" value="1" min="1" required class="w-full border rounded px-3 py-2 mt-1">
+          <h3 class="text-xl font-extrabold">Order Bill &amp; Checkout</h3>
+          <p class="text-xs text-slate-500">Har item ek hi bar add hota hai; quantity andar se badhayein ya Add Items karein.</p>
         </div>
-        <div>
-          <label class="block text-sm font-medium">Delivery Address</label>
-          <textarea id="custAddress" rows="2" required class="w-full border rounded px-3 py-2 mt-1"></textarea>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="addMoreItemsFromCart()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded">+ Add Items</button>
+          <button type="button" onclick="closeCart()" class="text-slate-500 hover:text-slate-900 font-bold text-lg px-1">✕</button>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Cancel</button>
-          <button type="submit" class="px-4 py-2 bg-red-700 text-white rounded hover:bg-red-800">Confirm Order</button>
+      </div>
+
+      <div id="cartItems" class="space-y-2.5"></div>
+
+      <div class="bg-slate-50 border rounded-xl p-3.5 space-y-1.5 text-sm">
+        <div class="flex justify-between text-slate-600">
+          <span>Subtotal</span>
+          <span id="cartSubtotal">Rs. 0</span>
+        </div>
+        <div class="flex justify-between text-slate-600">
+          <span>Delivery Charges</span>
+          <span id="cartDelivery">Rs. 200</span>
+        </div>
+        <div class="flex justify-between font-extrabold text-base border-t pt-1.5 text-slate-900">
+          <span>Grand Total</span>
+          <span id="cartTotal">Rs. 0</span>
+        </div>
+      </div>
+
+      <form id="checkoutForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+        <input id="custName" type="text" required placeholder="Full Name *" class="border rounded px-3 py-2 text-sm" />
+        <input id="custPhone" type="tel" required placeholder="Phone / WhatsApp (03xx-xxxxxxx) *" class="border rounded px-3 py-2 text-sm" />
+        <input id="custHouse" type="text" required placeholder="House / Shop / Street No. *" class="border rounded px-3 py-2 text-sm" />
+        <input id="custLandmark" type="text" placeholder="Nearby Landmark" class="border rounded px-3 py-2 text-sm" />
+        <input id="custCity" type="text" value="Tando Ghulam Ali" required placeholder="City / Town *" class="border rounded px-3 py-2 text-sm" />
+        <input id="custPostal" type="text" placeholder="Postal Code (optional)" class="border rounded px-3 py-2 text-sm" />
+        <textarea id="custNotes" rows="2" placeholder="Delivery notes (model year, timing, etc.)" class="border rounded px-3 py-2 text-sm md:col-span-2"></textarea>
+        <div class="md:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="clearCart()" class="px-4 py-2 rounded bg-slate-200 hover:bg-slate-300 text-sm font-semibold">Clear Bill</button>
+          <button type="submit" class="px-5 py-2 rounded bg-red-700 hover:bg-red-800 text-white text-sm font-bold">Generate &amp; Confirm Order</button>
         </div>
       </form>
     </div>
   </div>
 
-  <footer class="bg-gray-800 text-gray-300 text-center py-6 mt-12">
-    <p>&copy; 2026 Hameed Autos Tando Ghulam Ali. All rights reserved.</p>
+  <!-- Final Order Receipt / Downloadable Bill Modal -->
+  <div id="billModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-start border-b pb-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-emerald-700">Order Confirmed</span>
+          <h3 class="text-xl font-black text-slate-900">Hameed Autos — Official Bill</h3>
+          <p id="billMeta" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" onclick="closeBill()" class="no-print text-slate-400 hover:text-slate-900 font-bold text-lg">✕</button>
+      </div>
+      <div id="billBody" class="text-sm space-y-3"></div>
+      <div class="no-print flex flex-wrap justify-end gap-2 pt-3 border-t">
+        <button type="button" onclick="downloadBillFile()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded">Download Order List (.txt)</button>
+        <button type="button" onclick="window.print()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold px-4 py-2 rounded">Print Bill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden 4-Step Admin Gate (Alt + Shift + H) -->
+  <div id="vaultModal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-slate-900 text-white border border-slate-700 rounded-xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">Hameed Autos</span>
+          <h3 id="vaultTitle" class="text-lg font-extrabold">Verification — Step 1 of 4</h3>
+        </div>
+        <button type="button" onclick="closeVault()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <form id="vaultForm" class="space-y-3">
+        <input id="vaultPass" type="password" required autocomplete="off" placeholder="Enter password" class="w-full bg-slate-800 border border-slate-600 rounded px-3 py-2 text-sm" />
+        <p id="vaultErr" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" class="w-full bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold py-2 rounded text-sm">Next</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 mt-10">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+      <span>© 2026 Hameed Autos — Tando Ghulam Ali. All rights reserved.</span>
+      <span class="w-2 h-2 rounded-full bg-slate-800" aria-hidden="true"></span>
+    </div>
   </footer>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
-    let allProducts = [];
+    const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com';
+    const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#334155" font-family="sans-serif" font-size="18" font-weight="bold">Hameed Autos CD-70</text></svg>');
 
-    async function loadProducts() {
-      const res = await fetch('/api/products');
-      allProducts = await res.json();
-      renderProducts(allProducts);
+    const BRANDS = [
+      { name: 'Crown', type: 'Motorcycle', tag: 'CR', logos: ['/brands/crown.png', 'https://www.motoplanete.com/Crown-Lifan/Crown-Lifan-logo.jpeg'] },
+      { name: 'Crest', type: 'Motorcycle', tag: 'CT', logos: ['/brands/crest.jpg', '/brands/images (2)_3.jpg'] },
+      { name: 'Future', type: 'Motorcycle', tag: 'FT', logos: ['/brands/future.jpg', '/brands/images (1)_3.jpg'] },
+      { name: 'Honda', type: 'Motorcycle', tag: 'H', logos: ['/brands/honda.png', 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Honda_Logo.svg'] },
+      { name: 'Servo', type: 'Engine Oil', tag: 'SV', logos: ['/brands/servo.jpg', '/brands/servo_motor_oil_official_logo_3.jpg'] },
+      { name: 'Shell', type: 'Engine Oil', tag: 'SH', logos: ['/brands/shell.png', 'https://1000logos.net/wp-content/uploads/2017/06/Shell-logo.jpg'] },
+      { name: 'Caltex', type: 'Engine Oil', tag: 'CX', logos: ['/brands/caltex.png', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Caltex_brand_logo.svg/3840px-Caltex_brand_logo.svg.png'] },
+      { name: 'High Speed', type: 'Engine Oil', tag: 'HS', logos: ['/brands/high-speed.avif', '/brands/Hi_Speed_3.avif'] },
+      { name: 'PSO', type: 'Engine Oil', tag: 'PSO', logos: ['/brands/pso.png', 'https://psopk.com/assets/images/homepage/logo.png'] },
+      { name: 'Mehran Oil Limited', type: 'Engine Oil', tag: 'MOL', logos: ['/brands/mehran-oil.png', '/brands/images_3.png'] },
+      { name: 'Haroon Oil Limited', type: 'Engine Oil', tag: 'HOL', logos: ['/brands/haroon-oil.png', 'https://www.haroonoils.com/wp-content/uploads/2024/05/HOL-Logo.png'] }
+    ];
+
+    const STARTER_CD70_PARTS = [
+      { id: 'cd70-1', name: 'Honda CD-70 Clutch Plate Set', price: 1450, category: 'CD-70 Engine', featured: true, rating: '4.8', description: 'Smooth gear shifting aur durable friction lining for CD-70.', image: FALLBACK_IMG },
+      { id: 'cd70-2', name: 'Crown CD-70 Piston & Ring Kit (STD)', price: 2300, category: 'CD-70 Engine', featured: true, rating: '4.7', description: 'Standard size piston kit for reliable compression and mileage.', image: FALLBACK_IMG },
+      { id: 'cd70-3', name: 'Crest & Future Headlight Assembly', price: 1650, category: 'Body & Lights', featured: true, rating: '4.6', description: 'Clear reflector lens with bright night beam fitment.', image: FALLBACK_IMG },
+      { id: 'cd70-4', name: 'Shell Advance 4T Engine Oil (1L)', price: 1250, category: 'Oils & Filters', featured: true, rating: '4.9', description: 'Thermal protection for daily city & highway riding.', image: FALLBACK_IMG },
+      { id: 'cd70-5', name: 'PSO Carient / Servo 4T Oil', price: 1180, category: 'Oils & Filters', featured: false, rating: '4.7', description: 'Reliable lubrication for CD-70 & 4-stroke engines.', image: FALLBACK_IMG },
+      { id: 'cd70-6', name: 'Caltex Havoline / High Speed Oil', price: 1220, category: 'Oils & Filters', featured: false, rating: '4.6', description: 'Smooth engine response and wear protection.', image: FALLBACK_IMG },
+      { id: 'cd70-7', name: 'Mehran Oil Limited & Haroon Oil Limited 4T', price: 1150, category: 'Oils & Filters', featured: false, rating: '4.6', description: 'Budget-friendly genuine oil options at Hameed Autos.', image: FALLBACK_IMG },
+      { id: 'cd70-8', name: 'Brake Shoe & Cable Combo', price: 980, category: 'Brakes & Cables', featured: false, rating: '4.5', description: 'Responsive stopping power with Teflon-lined inner cable.', image: FALLBACK_IMG }
+    ];
+
+    function normalizeCart(raw) {
+      if (!Array.isArray(raw)) return [];
+      const map = new Map();
+      for (const item of raw) {
+        if (!item || item.id === undefined) continue;
+        const key = String(item.id);
+        if (!map.has(key)) {
+          map.set(key, {
+            id: item.id,
+            name: String(item.name || 'Item'),
+            price: Number(item.price) || 0,
+            qty: Math.max(1, Number(item.qty) || 1)
+          });
+        }
+      }
+      return Array.from(map.values());
     }
 
-    function renderProducts(list) {
-      const grid = document.getElementById('productGrid');
-      const noProd = document.getElementById('noProducts');
-      grid.innerHTML = '';
+    let catalog = [];
+    let activeCategory = 'ALL';
+    let activeBrand = '';
+    let serverBrandLogos = {};
+    let cart = normalizeCart(JSON.parse(localStorage.getItem('ha_cart') || '[]'));
+    let lastBillText = '';
+    let lastBillId = '';
+    let authMode = 'login';
+    let currentUser = JSON.parse(localStorage.getItem('ha_user') || 'null');
 
-      if (list.length === 0) {
-        noProd.classList.remove('hidden');
+    const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    function syncAuthUi() {
+      const btn = document.getElementById('authNavBtn');
+      if (currentUser && currentUser.email) {
+        btn.textContent = currentUser.email.split('@')[0];
+        btn.title = `${currentUser.email} (Click to sign out)`;
+      } else {
+        btn.textContent = 'Sign In';
+        btn.title = 'Sign in with Gmail or Password';
+      }
+    }
+
+    function openAuthModal() {
+      if (currentUser && currentUser.email) {
+        if (confirm(`${currentUser.email} se sign out karna hai?`)) {
+          localStorage.removeItem('ha_user');
+          localStorage.removeItem('ha_user_token');
+          currentUser = null;
+          syncAuthUi();
+        }
         return;
       }
-      noProd.classList.add('hidden');
+      const m = document.getElementById('authModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      initGoogleButton();
+    }
+
+    function closeAuthModal() {
+      const m = document.getElementById('authModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('authName').classList.toggle('hidden', !isReg);
+      document.getElementById('authName').required = isReg;
+      document.getElementById('authSubmitBtn').textContent = isReg ? 'Create Account' : 'Sign In with Email';
+      document.getElementById('tabLogin').className = `flex-1 py-2 rounded ${!isReg ? 'bg-red-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+      document.getElementById('tabRegister').className = `flex-1 py-2 rounded ${isReg ? 'bg-red-700 text-white' : 'bg-slate-100 text-slate-700'}`;
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const body = {
+        name: document.getElementById('authName').value.trim(),
+        email: document.getElementById('authEmail').value.trim(),
+        password: document.getElementById('authPassword').value
+      };
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Login failed';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      localStorage.setItem('ha_user_token', data.token);
+      localStorage.setItem('ha_user', JSON.stringify(data.user));
+      currentUser = data.user;
+      syncAuthUi();
+      closeAuthModal();
+    });
+
+    function initGoogleButton() {
+      if (!window.google || !GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com')) return;
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (response) => {
+          const res = await fetch('/api/auth/gmail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ credential: response.credential })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.user) {
+            localStorage.setItem('ha_user_token', data.token);
+            localStorage.setItem('ha_user', JSON.stringify(data.user));
+            currentUser = data.user;
+            syncAuthUi();
+            closeAuthModal();
+          }
+        }
+      });
+      const wrap = document.getElementById('googleBtnWrap');
+      wrap.innerHTML = '';
+      google.accounts.id.renderButton(wrap, { theme: 'outline', size: 'large', width: 320 });
+    }
+
+    function handleBrandLogoError(img, tag) {
+      const list = JSON.parse(img.dataset.logos || '[]');
+      const nextIdx = Number(img.dataset.logoIdx || '0') + 1;
+      if (nextIdx < list.length) {
+        img.dataset.logoIdx = String(nextIdx);
+        img.src = list[nextIdx].startsWith('data:') ? list[nextIdx] : encodeURI(list[nextIdx]);
+        return;
+      }
+      const span = document.createElement('span');
+      span.className = 'font-black text-xs text-slate-800';
+      span.textContent = tag;
+      img.replaceWith(span);
+    }
+
+    function renderBrands() {
+      const grid = document.getElementById('brandsGrid');
+      grid.innerHTML = '';
+      BRANDS.forEach(b => {
+        const isSelected = activeBrand.toLowerCase() === b.name.toLowerCase();
+        const customLogo = serverBrandLogos[b.name];
+        const logoList = customLogo ? [customLogo, ...(b.logos || [])] : (b.logos || []);
+        const firstLogo = logoList[0] || '';
+        const logosAttr = esc(JSON.stringify(logoList));
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shrink-0 w-44 text-left rounded-xl border p-2.5 transition flex items-center gap-2.5 ${
+          isSelected
+            ? 'border-red-600 bg-red-50 ring-2 ring-red-500/30'
+            : 'border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300'
+        }`;
+        btn.innerHTML = `
+          <div class="w-11 h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+            ${firstLogo
+              ? `<img src="${esc(firstLogo.startsWith('data:') ? firstLogo : encodeURI(firstLogo))}" data-logos="${logosAttr}" data-logo-idx="0" alt="${esc(b.name)} logo" class="w-full h-full object-contain p-0.5" onerror="handleBrandLogoError(this, '${esc(b.tag)}')" />`
+              : `<span class="font-black text-xs text-slate-800">${esc(b.tag)}</span>`
+            }
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-xs text-slate-900 truncate">${esc(b.name)}</div>
+            <div class="text-[10px] font-semibold text-slate-500 truncate">${esc(b.type)}</div>
+          </div>`;
+        btn.onclick = () => selectBrand(b.name);
+        grid.appendChild(btn);
+      });
+      document.getElementById('clearBrandBtn').classList.toggle('hidden', !activeBrand);
+    }
+
+    function selectBrand(name) {
+      activeBrand = activeBrand === name ? '' : name;
+      renderBrands();
+      applyFilters();
+      document.getElementById('catalogStage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function clearBrandFilter() {
+      activeBrand = '';
+      renderBrands();
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      activeBrand = '';
+      document.getElementById('searchInput').value = '';
+      renderBrands();
+      openCategoryView('ALL');
+    }
+
+    async function loadBrandLogos() {
+      try {
+        const res = await fetch('/api/brands/logos');
+        if (res.ok) serverBrandLogos = await res.json();
+      } catch (_) {}
+    }
+
+    async function loadCatalog() {
+      syncAuthUi();
+      await loadBrandLogos();
+      let apiProducts = [];
+      try {
+        const res = await fetch('/api/products');
+        if (res.ok) apiProducts = await res.json();
+      } catch (_) {}
+      catalog = [...apiProducts, ...STARTER_CD70_PARTS];
+      localStorage.setItem('ha_cart', JSON.stringify(cart));
+      renderBrands();
+      highlightCategoryTab();
+      applyFilters();
+      updateCartBadge();
+    }
+
+    function highlightCategoryTab() {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === activeCategory;
+        btn.classList.toggle('bg-amber-400', active);
+        btn.classList.toggle('text-slate-950', active);
+      });
+      document.getElementById('backAllBtn').classList.toggle('hidden', activeCategory === 'ALL' && !activeBrand);
+    }
+
+    function openCategoryView(cat) {
+      activeCategory = cat || 'ALL';
+      const select = document.getElementById('navCategory');
+      if ([...select.options].some(o => o.value === activeCategory)) {
+        select.value = activeCategory;
+      }
+      highlightCategoryTab();
+
+      const stage = document.getElementById('catalogStage');
+      stage.classList.remove('panel-open');
+      stage.classList.add('panel-hidden');
+      setTimeout(() => {
+        applyFilters();
+        stage.classList.remove('panel-hidden');
+        stage.classList.add('panel-open');
+        stage.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 130);
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sort = document.getElementById('sortSelect').value;
+
+      let list = catalog.filter(p => {
+        const matchCat =
+          activeCategory === 'ALL' ||
+          (activeCategory === 'Featured' && p.featured) ||
+          (p.category || '').toLowerCase() === activeCategory.toLowerCase();
+        const hay = `${p.name} ${p.description} ${p.category}`.toLowerCase();
+        const matchBrand = !activeBrand || hay.includes(activeBrand.toLowerCase());
+        const matchQ = !q || hay.includes(q);
+        return matchCat && matchBrand && matchQ;
+      });
+
+      if (sort === 'price-asc') list.sort((a, b) => Number(a.price) - Number(b.price));
+      if (sort === 'price-desc') list.sort((a, b) => Number(b.price) - Number(a.price));
+
+      const baseHeading = activeCategory === 'ALL' ? 'All Spare Parts' : activeCategory;
+      document.getElementById('resultsHeading').textContent = activeBrand ? `${baseHeading} • ${activeBrand}` : baseHeading;
+      document.getElementById('resultsMeta').textContent = `${list.length} items available`;
+      document.getElementById('backAllBtn').classList.toggle('hidden', activeCategory === 'ALL' && !activeBrand);
+
+      const grid = document.getElementById('productGrid');
+      const empty = document.getElementById('noProducts');
+      grid.innerHTML = '';
+
+      if (!list.length) {
+        document.getElementById('emptyTitle').textContent = activeBrand
+          ? `"${activeBrand}" ke liye abhi is section mein koi item nahi hai`
+          : `"${activeCategory}" mein abhi koi item nahi hai`;
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
 
       list.forEach(p => {
-        grid.innerHTML += `
-          <div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden flex flex-col">
-            <img src="${p.image}" alt="${p.name}" class="h-48 w-full object-cover">
-            <div class="p-4 flex flex-col flex-grow">
-              <span class="text-xs font-semibold text-red-600 uppercase">${p.category || 'Auto Part'}</span>
-              <h4 class="font-bold text-lg mt-1">${p.name}</h4>
-              <p class="text-gray-600 text-sm mt-1 flex-grow">${p.description}</p>
-              <div class="mt-4 flex justify-between items-center">
-                <span class="text-lg font-bold text-gray-900">Rs. ${p.price}</span>
-                <button onclick="openOrder('${p.id}', '${p.name.replace(/'/g, "\\'")}', '${p.price}')" class="bg-red-700 text-white px-3 py-1.5 rounded text-sm hover:bg-red-800">Order Now</button>
-              </div>
+        const inCart = cart.some(i => String(i.id) === String(p.id));
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col overflow-hidden';
+        card.innerHTML = `
+          <img src="${esc(p.image || FALLBACK_IMG)}" alt="${esc(p.name)}" class="h-44 w-full object-cover bg-slate-100 cursor-pointer" />
+          <div class="p-4 flex-1 flex flex-col">
+            <div class="flex justify-between items-center text-[11px] font-semibold text-red-700 uppercase">
+              <span>${esc(p.category || 'CD-70 Part')}</span>
+              <span class="text-amber-600">★ ${esc(p.rating || '4.7')}</span>
             </div>
-          </div>
-        `;
+            <h4 class="font-bold text-base mt-1">${esc(p.name)}</h4>
+            <p class="text-xs text-slate-600 mt-1 flex-1">${esc(p.description)}</p>
+            <div class="mt-3 pt-2 border-t flex items-center justify-between gap-2">
+              <span class="font-extrabold text-base">Rs. ${Number(p.price).toLocaleString()}</span>
+              <button type="button" class="add-btn ${inCart ? 'bg-emerald-600 text-white' : 'bg-amber-400 hover:bg-amber-500 text-slate-950'} font-bold text-xs px-3 py-1.5 rounded">${inCart ? 'In Cart' : 'Add to Cart'}</button>
+            </div>
+          </div>`;
+        card.querySelector('img').onclick = () => openDetail(p);
+        card.querySelector('.add-btn').onclick = () => addToCartOnce(p);
+        grid.appendChild(card);
       });
     }
 
-    function filterProducts() {
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      renderProducts(allProducts.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)));
+    function openDetail(p) {
+      document.getElementById('detailImg').src = p.image || FALLBACK_IMG;
+      document.getElementById('detailCat').textContent = p.category || 'Auto Part';
+      document.getElementById('detailName').textContent = p.name;
+      document.getElementById('detailPrice').textContent = `Rs. ${Number(p.price).toLocaleString()}`;
+      document.getElementById('detailDesc').textContent = p.description;
+      const addBtn = document.getElementById('detailAddBtn');
+      const inCart = cart.some(i => String(i.id) === String(p.id));
+      addBtn.textContent = inCart ? 'Already in Cart' : 'Add to Cart';
+      addBtn.onclick = () => { addToCartOnce(p); closeDetail(); };
+      document.getElementById('detailBuyBtn').onclick = () => { addToCartOnce(p, true); closeDetail(); openCart(); };
+      const m = document.getElementById('detailModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeDetail() { const m = document.getElementById('detailModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function saveCart() {
+      cart = normalizeCart(cart);
+      localStorage.setItem('ha_cart', JSON.stringify(cart));
+      updateCartBadge();
+      applyFilters();
+    }
+    function updateCartBadge() {
+      document.getElementById('cartCount').textContent = cart.length;
     }
 
-    function openOrder(id, name, price) {
-      document.getElementById('orderProductId').value = id;
-      document.getElementById('modalProductName').innerText = `${name} — Rs. ${price}`;
-      document.getElementById('orderModal').classList.remove('hidden');
-      document.getElementById('orderModal').classList.add('flex');
+    function addToCartOnce(p, silent = false) {
+      const exists = cart.some(i => String(i.id) === String(p.id));
+      if (exists) {
+        if (!silent) alert('Yeh item pehle se bill/cart mein add hai. Quantity cart ke andar se change karein.');
+        return false;
+      }
+      cart.push({ id: p.id, name: p.name, price: Number(p.price) || 0, qty: 1 });
+      saveCart();
+      return true;
     }
 
-    function closeModal() {
-      document.getElementById('orderModal').classList.add('hidden');
-      document.getElementById('orderModal').classList.remove('flex');
+    function changeQty(idx, delta) {
+      if (!cart[idx]) return;
+      cart[idx].qty = Math.max(1, Number(cart[idx].qty || 1) + delta);
+      saveCart();
+      renderCart();
     }
 
-    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+    function removeItem(idx) {
+      cart.splice(idx, 1);
+      saveCart();
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      saveCart();
+      renderCart();
+    }
+
+    function addMoreItemsFromCart() {
+      closeCart();
+      document.getElementById('catalogStage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openCart() {
+      renderCart();
+      const m = document.getElementById('cartModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeCart() {
+      const m = document.getElementById('cartModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function renderCart() {
+      const box = document.getElementById('cartItems');
+      const delivery = cart.length ? 200 : 0;
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+      if (!cart.length) {
+        box.innerHTML = '<p class="text-sm text-slate-500">Bill khali hai. "+ Add Items" se products add karein.</p>';
+      } else {
+        box.innerHTML = cart.map((item, idx) => `
+          <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-50 border rounded-lg p-3 text-sm">
+            <div>
+              <div class="font-bold">${esc(item.name)}</div>
+              <div class="text-xs text-slate-500">Rs. ${item.price.toLocaleString()} each</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="changeQty(${idx}, -1)" class="w-7 h-7 rounded bg-slate-200 font-bold">-</button>
+              <span class="font-bold w-6 text-center">${item.qty}</span>
+              <button type="button" onclick="changeQty(${idx}, 1)" class="w-7 h-7 rounded bg-slate-200 font-bold">+</button>
+              <span class="font-extrabold ml-2">Rs. ${(item.price * item.qty).toLocaleString()}</span>
+              <button type="button" onclick="removeItem(${idx})" class="text-red-600 text-xs font-bold ml-1">Remove</button>
+            </div>
+          </div>`).join('');
+      }
+
+      document.getElementById('cartSubtotal').textContent = `Rs. ${subtotal.toLocaleString()}`;
+      document.getElementById('cartDelivery').textContent = `Rs. ${delivery.toLocaleString()}`;
+      document.getElementById('cartTotal').textContent = `Rs. ${(subtotal + delivery).toLocaleString()}`;
+    }
+
+    document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!cart.length) return alert('Pehle kam az kam aik item add karein.');
+
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const delivery = 200;
+      const total = subtotal + delivery;
+      const fullAddress = [
+        document.getElementById('custHouse').value.trim(),
+        document.getElementById('custLandmark').value.trim(),
+        document.getElementById('custCity').value.trim(),
+        document.getElementById('custPostal').value.trim()
+      ].filter(Boolean).join(', ');
+
       const payload = {
-        productName: document.getElementById('modalProductName').innerText,
-        customerName: document.getElementById('custName').value,
-        phone: document.getElementById('custPhone').value,
-        qty: document.getElementById('custQty').value,
-        address: document.getElementById('custAddress').value
+        customerName: document.getElementById('custName').value.trim(),
+        phone: document.getElementById('custPhone').value.trim(),
+        address: fullAddress,
+        notes: document.getElementById('custNotes').value.trim(),
+        items: cart,
+        subtotal,
+        delivery,
+        total
       };
 
       const res = await fetch('/api/orders', {
@@ -145,14 +773,133 @@
         body: JSON.stringify(payload)
       });
 
-      if (res.ok) {
-        alert('Shukriya! Aapka order kamyabi se darj ho gaya hai. Hameed Autos jald aapse rabta karega.');
-        document.getElementById('orderForm').reset();
-        closeModal();
+      if (!res.ok) return alert('Order submit nahi ho saka.');
+      const data = await res.json().catch(() => ({}));
+      lastBillId = data.orderId || Date.now().toString();
+
+      openBillReceipt(payload, lastBillId);
+      clearCart();
+      e.target.reset();
+      closeCart();
+    });
+
+    function openBillReceipt(order, orderId) {
+      const now = new Date().toLocaleString();
+      document.getElementById('billMeta').textContent = `Bill #${orderId} • ${now}`;
+
+      const rows = order.items.map(i => `
+        <div class="flex justify-between text-xs border-b py-1.5">
+          <span>${esc(i.name)} × ${i.qty}</span>
+          <span class="font-bold">Rs. ${(i.price * i.qty).toLocaleString()}</span>
+        </div>`).join('');
+
+      document.getElementById('billBody').innerHTML = `
+        <div class="bg-slate-50 rounded-lg p-3 text-xs space-y-1">
+          <div><b>Customer:</b> ${esc(order.customerName)} (${esc(order.phone)})</div>
+          <div><b>Address:</b> ${esc(order.address)}</div>
+          ${order.notes ? `<div><b>Notes:</b> ${esc(order.notes)}</div>` : ''}
+        </div>
+        <div>${rows}</div>
+        <div class="space-y-1 text-xs pt-1">
+          <div class="flex justify-between"><span>Subtotal</span><span>Rs. ${order.subtotal.toLocaleString()}</span></div>
+          <div class="flex justify-between"><span>Delivery</span><span>Rs. ${order.delivery.toLocaleString()}</span></div>
+          <div class="flex justify-between text-sm font-black border-t pt-1.5"><span>Grand Total (COD)</span><span>Rs. ${order.total.toLocaleString()}</span></div>
+        </div>`;
+
+      lastBillText = [
+        'HAMEED AUTOS - TANDO GHULAM ALI',
+        `Bill #: ${orderId}`,
+        `Date: ${now}`,
+        `Customer: ${order.customerName} (${order.phone})`,
+        `Address: ${order.address}`,
+        order.notes ? `Notes: ${order.notes}` : '',
+        '----------------------------------------',
+        ...order.items.map(i => `${i.name} x ${i.qty} = Rs. ${i.price * i.qty}`),
+        '----------------------------------------',
+        `Subtotal: Rs. ${order.subtotal}`,
+        `Delivery: Rs. ${order.delivery}`,
+        `Grand Total: Rs. ${order.total}`
+      ].filter(Boolean).join('\n');
+
+      const m = document.getElementById('billModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeBill() {
+      const m = document.getElementById('billModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function downloadBillFile() {
+      if (!lastBillText) return;
+      const blob = new Blob([lastBillText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Hameed-Autos-Bill-${lastBillId || Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Hidden 4-step Admin Vault (Alt + Shift + H)
+    let vaultStep = 1;
+    let vaultSessionId = '';
+
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        openVault();
       }
     });
 
-    loadProducts();
+    function openVault() {
+      vaultStep = 1;
+      vaultSessionId = '';
+      document.getElementById('vaultTitle').textContent = 'Verification — Step 1 of 4';
+      document.getElementById('vaultPass').value = '';
+      document.getElementById('vaultErr').classList.add('hidden');
+      const m = document.getElementById('vaultModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('vaultPass').focus();
+    }
+
+    function closeVault() {
+      const m = document.getElementById('vaultModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    document.getElementById('vaultForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('vaultPass');
+      const errEl = document.getElementById('vaultErr');
+      errEl.classList.add('hidden');
+
+      const res = await fetch('/api/admin/step-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: vaultStep, password: input.value, sessionId: vaultSessionId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errEl.textContent = 'Verification failed.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        return;
+      }
+
+      vaultSessionId = data.sessionId || vaultSessionId;
+      input.value = '';
+      if (data.completed) {
+        sessionStorage.setItem('ha_admin_token', data.token || 'verified');
+        window.location.href = '/admin.html';
+      } else {
+        vaultStep = data.nextStep;
+        document.getElementById('vaultTitle').textContent = `Verification — Step ${vaultStep} of 4`;
+        input.focus();
+      }
+    });
+
+    loadCatalog();
   </script>
 </body>
 </html>

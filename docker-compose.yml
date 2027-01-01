@@ -5,7 +5,10 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - ADMIN_PASSWORD=admin123
+      - ADMIN_STEP_1=admin123
+      - ADMIN_STEP_2=admin1234
+      - ADMIN_STEP_3=admin12345
+      - ADMIN_STEP_4=admin123456
     volumes:
       - ./data:/app/data
       - ./public/uploads:/app/public/uploads
